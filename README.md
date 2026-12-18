@@ -1,12 +1,22 @@
 # Jason Lu
 
-I work on AI evaluation, security tooling and distributed systems. I'm interested in the failures that a single success rate can hide.
+I work on AI evaluation, security tooling and distributed systems. I like building tools that let people inspect a failure, reproduce it and decide what to do next.
 
-## Engineering notes
+## Selected projects
 
-- **Agent evaluation** · Which tasks got worse when the overall score went up? I compare traces by task ID and check tool permissions separately from final answers.
-- **Job scheduling** · What happens when a slow worker returns after its job has been reassigned? I use a new lease token on every attempt and test late completions against a controlled clock.
-- **Incident investigation** · Can an analyst replay the same event batch without corrupting the timeline? I normalize timestamps and reject conflicting event IDs.
-- **Inference measurement** · How much of a streamed response is actually model output? I separate first visible content from protocol metadata and use reported token counts.
+### [Trace](https://github.com/jasonluculence/agent-eval) · Agent evaluation
 
-I like small, reproducible experiments with explicit failure cases.
+A higher pass rate can hide a broken workflow. Trace compares two runs task by task, shows where tool calls diverge and saves review decisions separately from the score.
+
+[Walk through the example](https://github.com/jasonluculence/agent-eval#trace) · React, TypeScript, FastAPI, PostgreSQL
+
+### [Relay](https://github.com/jasonluculence/incident-workspace) · Incident review
+
+Filter an event timeline, record decisions and export a handoff that preserves the selected evidence. Revision checks catch competing edits.
+
+[View the timeline](https://github.com/jasonluculence/incident-workspace/blob/main/preview.png) · React, TypeScript, FastAPI, SQLite
+
+## Systems experiments
+
+- [Leaseboard](https://github.com/jasonluculence/distributed-scheduler) — Advance a simulated clock and see what happens when a worker finishes after its lease expires.
+- [Inference Bench](https://github.com/jasonluculence/inference-bench) — Compare first-content latency and throughput from streaming responses, then inspect the raw samples.
