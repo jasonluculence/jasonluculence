@@ -1,22 +1,19 @@
 # Jason Lu
 
-I work on AI evaluation, security tooling and distributed systems. I like building tools that let people inspect a failure, reproduce it and decide what to do next.
+I build tools for investigating AI behavior, service reliability and hardware performance. I’m interested in what an aggregate score can hide.
 
 ## Selected projects
 
-### [Trace](https://github.com/jasonluculence/agent-eval) · Agent evaluation
+### [Trace](https://github.com/jasonluculence/agent-eval) · React, FastAPI, PostgreSQL
 
-A higher pass rate can hide a broken workflow. Trace compares two runs task by task, shows where tool calls diverge and saves review decisions separately from the score.
+Compare tool calls across agent versions and review individual regressions. In a [120-case routing study](https://github.com/jasonluculence/agent-eval/blob/main/results/routing.json), adding tool descriptions fixed eight cases and broke five. The model still heavily favored the first option.
 
-[Run a live comparison](https://github.com/jasonluculence/agent-eval#capture-a-live-run) · React, TypeScript, FastAPI, PostgreSQL
+### [Inference Bench](https://github.com/jasonluculence/inference-bench) · Python, TypeScript
 
-### [Relay](https://github.com/jasonluculence/incident-workspace) · Incident review
+Measure streaming latency and throughput against a local model. On one four-vCPU runner, two concurrent requests beat four on throughput in [all three trials](https://github.com/jasonluculence/inference-bench/tree/main/results).
 
-Record events or connect a collector. Review incoming events, save decisions and export a handoff with the selected evidence. Revision checks catch competing edits.
+## More tools
 
-[View the timeline](https://github.com/jasonluculence/incident-workspace/blob/main/preview.png) · React, TypeScript, FastAPI, SQLite
-
-## Systems tools
-
-- [Leaseboard](https://github.com/jasonluculence/distributed-scheduler) — Submit jobs to a persistent SQLite queue, monitor independent workers and inspect results and retries.
-- [Inference Bench](https://github.com/jasonluculence/inference-bench) — Benchmark a local streaming model at different concurrency levels, save runs and compare latency and throughput.
+- [Relay](https://github.com/jasonluculence/incident-workspace) tracks incident evidence across separate cases, catches conflicting reviews and exports handoffs.
+- [Leaseboard](https://github.com/jasonluculence/distributed-scheduler) schedules jobs with expiring leases, replaces failed workers and checks latency budgets.
+- [Thermal Watch](https://github.com/jasonluculence/jacksonlgamedev) uses Rust and React to monitor Linux sensors, compare CPU clock windows and simulate a fan curve without writing to hardware.
