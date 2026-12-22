@@ -1,0 +1,236 @@
+name: Reproduce the portfolio
+on:
+  push:
+    branches: [independent-recheck-dec21]
+    paths: ['.github/workflows/recheck.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  incident-workspace:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          repository: jasonluculence/incident-workspace
+          ref: e0207f5a2d952a38a1e3d6d682d6aff23b19cbb4
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = e0207f5a2d952a38a1e3d6d682d6aff23b19cbb4
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: python -m pip install -r requirements.txt
+      - run: python -m unittest discover -v
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install chromium
+      - run: npm test
+        env:
+          CAPTURE: "1"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: browser-0
+          path: preview.png
+          if-no-files-found: error
+          retention-days: 7
+  distributed-scheduler:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          repository: jasonluculence/distributed-scheduler
+          ref: 703e9cad6d0e17461d65cb94175e9887908a1040
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = 703e9cad6d0e17461d65cb94175e9887908a1040
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: python -m pip install -r requirements.txt
+      - run: python -m unittest discover -v
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install chromium
+      - run: npm test
+        env:
+          CAPTURE: "1"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: browser-1
+          path: preview.png
+          if-no-files-found: error
+          retention-days: 7
+  inference-bench:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          repository: jasonluculence/inference-bench
+          ref: ce49d65653db8856951cb8b05b25a4a8fde0b699
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = ce49d65653db8856951cb8b05b25a4a8fde0b699
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: python -m pip install -r requirements.txt
+      - run: python -m unittest discover -v
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install chromium
+      - run: npm test
+        env:
+          CAPTURE: "1"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: browser-2
+          path: preview.png
+          if-no-files-found: error
+          retention-days: 7
+  measure-inference-bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          repository: jasonluculence/inference-bench
+          ref: ce49d65653db8856951cb8b05b25a4a8fde0b699
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = ce49d65653db8856951cb8b05b25a4a8fde0b699
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install transformers==4.56.2 requests==2.32.5
+      - run: python study.py
+        env:
+          MODEL_REVISION: '12fd25f77366fa6b3b4b768ec3050bf629380bac'
+          OMP_NUM_THREADS: '1'
+          MKL_NUM_THREADS: '1'
+      - name: Write auditable output
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import base64, hashlib
+          for p in sorted(Path(".").glob("measured*.json")):
+              raw = p.read_bytes()
+              print("CHECKSUM",p,hashlib.sha256(raw).hexdigest())
+              v=base64.b64encode(raw).decode()
+              for i in range(0,len(v),2400):
+                  print("RAW",p,i,v[i:i+2400])
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: measurements-2
+          path: measured*.json
+  agent-eval:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci-only
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          repository: jasonluculence/agent-eval
+          ref: 2fb3045c32153cd64d1da2b4bdedc3c86196fd6d
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = 2fb3045c32153cd64d1da2b4bdedc3c86196fd6d
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: python -m pip install -r requirements.txt
+      - run: python -m unittest discover -v
+      - run: python -m unittest test_api -v
+        env:
+          DATABASE_URL: postgresql://postgres:ci-only@localhost:5432/postgres
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install chromium
+      - run: npm test
+        env:
+          CAPTURE: '1'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: browser-3
+          path: preview.png
+  measure-agent-eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          repository: jasonluculence/agent-eval
+          ref: 2fb3045c32153cd64d1da2b4bdedc3c86196fd6d
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = 2fb3045c32153cd64d1da2b4bdedc3c86196fd6d
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install transformers==4.56.2 requests==2.32.5
+      - run: python study.py
+        env:
+          MODEL_REVISION: '12fd25f77366fa6b3b4b768ec3050bf629380bac'
+          OMP_NUM_THREADS: '1'
+          MKL_NUM_THREADS: '1'
+      - name: Write auditable output
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import base64, hashlib
+          for p in sorted(Path(".").glob("measured*.json")):
+              raw = p.read_bytes()
+              print("CHECKSUM",p,hashlib.sha256(raw).hexdigest())
+              v=base64.b64encode(raw).decode()
+              for i in range(0,len(v),2400):
+                  print("RAW",p,i,v[i:i+2400])
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: measurements-3
+          path: measured*.json
+  jacksonlgamedev:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          repository: jasonluculence/jacksonlgamedev
+          ref: 85c08edd359b632ed0490310ac8f483a45606325
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = 85c08edd359b632ed0490310ac8f483a45606325
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm run build
+      - run: cargo fmt --check && cargo test --locked && cargo build --locked
+      - run: npx playwright install chromium
+      - run: npm test
+        env:
+          CAPTURE: "1"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: browser-4
+          path: preview.png
+          if-no-files-found: error
+          retention-days: 7
