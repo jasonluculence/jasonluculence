@@ -1,0 +1,53 @@
+name: Verify captured evidence
+on:
+  push:
+    branches: [independent-recheck-dec21]
+    paths: ['evidence/**','evidence/verify.py','.github/workflows/evidence.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  independently-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: jasonluculence/incident-workspace
+          ref: e0207f5a2d952a38a1e3d6d682d6aff23b19cbb4
+          path: sources/incident-workspace
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: jasonluculence/distributed-scheduler
+          ref: 703e9cad6d0e17461d65cb94175e9887908a1040
+          path: sources/distributed-scheduler
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: jasonluculence/inference-bench
+          ref: ce49d65653db8856951cb8b05b25a4a8fde0b699
+          path: sources/inference-bench
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: jasonluculence/agent-eval
+          ref: 2fb3045c32153cd64d1da2b4bdedc3c86196fd6d
+          path: sources/agent-eval
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: jasonluculence/jacksonlgamedev
+          ref: 85c08edd359b632ed0490310ac8f483a45606325
+          path: sources/jacksonlgamedev
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: jasonluculence/jasonluculence
+          ref: 4929f928ded411ea3f0a7bd9f36bd1c6e1f8c6b9
+          path: sources/jasonluculence
+          persist-credentials: false
+      - run: python3 evidence/verify.py
